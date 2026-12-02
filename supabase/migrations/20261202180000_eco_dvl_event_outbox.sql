@@ -43,7 +43,7 @@ begin
     occurred := coalesce(nullif(d->>'updated_at','')::timestamptz,nullif(d->>'created_at','')::timestamptz,now());
     key := 'ecofarms:order:'||coalesce(d->>'id','unknown')||':'||md5(payload::text);
   elsif tg_table_name='eco_invoices' then
-    event_kind := 'invoice.issued';
+    event_kind := case when tg_op='INSERT' then 'invoice.issued' else 'invoice.updated' end;
     payload := jsonb_strip_nulls(jsonb_build_object(
       'invoice_id',d->>'id','invoice_number',d->>'invoice_number',
       'order_id',d->>'order_id','issue_date',d->>'issue_date','due_date',d->>'due_date',
