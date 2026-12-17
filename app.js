@@ -22,3 +22,75 @@ loadPublicMarketplace();
 
 const trackForm=document.querySelector("#track-order-form"),trackResult=document.querySelector("#track-order-result");
 if(trackForm&&trackResult)trackForm.addEventListener("submit",async e=>{e.preventDefault();const fd=new FormData(trackForm);trackResult.innerHTML="<p>Checking your order…</p>";try{const rows=await fcRpc("fc_track_public_order",{p_tracking_code:fd.get("code"),p_contact:fd.get("contact")});if(!rows?.length){trackResult.innerHTML="<div class='market-empty'><strong>Order not found.</strong><p>Check the reference and use the same phone number or email used for the request.</p></div>";return}const r=rows[0],status=r.order_status||r.inquiry_status||"submitted",steps=["submitted","reserved","preparing","dispatched","delivered","completed"],labels=["Request submitted","Accepted / reserved","Preparing","Dispatched","Delivered","Completed"],current=status==="accepted"?1:Math.max(0,steps.indexOf(status));trackResult.innerHTML="<article class='tracking-card'><div><span class='market-badge'>"+esc(r.tracking_code)+"</span><h3>"+esc(r.product_name)+"</h3><p>"+esc(r.quantity)+" "+esc(r.quantity_unit)+" · "+(r.unit_price!=null?esc(r.currency)+" "+esc(r.total_amount):"Price pending")+"</p><small>"+esc(r.seller_name)+" · "+esc(r.fulfillment_preference)+(r.delivery_location?" · "+esc(r.delivery_location):"")+"</small></div><div class='tracking-steps'>"+labels.map((x,i)=>"<span class='"+(i<=current?"done":"")+"'><b>"+(i+1)+"</b>"+x+"</span>").join("")+"</div></article>"}catch{trackResult.innerHTML="<div class='market-empty'><strong>Tracking is temporarily unavailable.</strong><p>Please try again shortly.</p></div>"}});
+
+
+// Privacy-conscious, first-party website analytics. No form values or visitor IPs
+// are sent; the session identifier exists only for this browser session.
+function getEcoAnalyticsSessionId() {
+  const key = "ecofarms-analytics-session";
+  try {
+    let id = sessionStorage.getItem(key);
+    if (!id) {
+      id = window.crypto?.randomUUID?.() || `ef-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      sessionStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return window.crypto?.randomUUID?.() || `ef-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+function recordEcoWebsiteEvent(eventName, section = "", target = "") {
+  const allowed = ["page_view", "cta_click", "form_start", "form_submit", "product_view", "contact_click"];
+  if (!allowed.includes(eventName)) return;
+  let referrerHost = null;
+  try {
+    referrerHost = document.referrer ? new URL(document.referrer).hostname : null;
+  } catch {
+    referrerHost = null;
+  }
+  const payload = {
+    event_name: eventName,
+    page_path: window.location.pathname || "/",
+    session_id: getEcoAnalyticsSessionId(),
+    referrer_host: referrerHost,
+    section: String(section || window.location.hash.slice(1) || "home").slice(0, 120),
+    target: String(target || "").slice(0, 120) || null,
+  };
+  fetch(FC_API_URL + "/rest/v1/eco_website_events", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: FC_PUBLIC_KEY,
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+recordEcoWebsiteEvent("page_view", window.location.hash.slice(1) || "home", document.title);
+
+const startedEcoForms = new WeakSet();
+document.addEventListener("focusin", (event) => {
+  const field = event.target;
+  const form = field instanceof Element ? field.closest("form") : null;
+  if (!form || startedEcoForms.has(form)) return;
+  startedEcoForms.add(form);
+  recordEcoWebsiteEvent("form_start", form.closest("section")?.id || "website", form.id || form.className || "form");
+}, true);
+
+document.addEventListener("click", (event) => {
+  const clicked = event.target instanceof Element ? event.target.closest("a,button") : null;
+  if (!clicked) return;
+  const href = clicked.getAttribute("href") || "";
+  const section = clicked.closest("section")?.id || window.location.hash.slice(1) || "website";
+  const target = clicked.getAttribute("data-analytics") || clicked.id || href || clicked.getAttribute("aria-label") || clicked.tagName.toLowerCase();
+  if (/^(mailto:|tel:|https?:\/\/wa\.me)/i.test(href)) {
+    recordEcoWebsiteEvent("contact_click", section, href.split("?")[0]);
+  } else if (clicked.matches("[data-market-view]")) {
+    recordEcoWebsiteEvent("product_view", "marketplace", clicked.getAttribute("data-market-view"));
+  } else {
+    recordEcoWebsiteEvent("cta_click", section, target);
+  }
+}, true);
