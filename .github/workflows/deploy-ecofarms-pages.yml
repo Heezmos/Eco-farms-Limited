@@ -34,7 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: farmers-connect/package.json
 
-      - name: Build Farmers Connect
+      - name: Validate public website JavaScript\n        run: node --check app.js\n\n      - name: Build Farmers Connect
         working-directory: farmers-connect
         env:
           VITE_SUPABASE_URL: https://dadjxxjqqprzlroltpra.supabase.co
