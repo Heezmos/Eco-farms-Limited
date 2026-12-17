@@ -42,6 +42,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://dadjxxjqqprzlroltpra.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_vgs_uPYIvyii4I2s87Vcfw_RvRwF3tg
+          VITE_ECOFARMS_AI_ENDPOINT: https://ecofarms-management-hub-live.vercel.app/api/farmers-connect-ai
         run: |
           npm install --no-audit --no-fund
           npm run build -- --base=/Eco-farms-Limited/farmers-connect/ --outDir ../_site/farmers-connect
