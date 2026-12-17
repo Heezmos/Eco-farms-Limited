@@ -1,0 +1,36 @@
+name: Ecofarms Website CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ecofarms-website-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: farmers-connect/package.json
+      - name: Validate public website JavaScript
+        run: node --check app.js
+      - name: Install Farmers Connect dependencies
+        working-directory: farmers-connect
+        run: npm install --no-audit --no-fund
+      - name: Build Farmers Connect
+        working-directory: farmers-connect
+        env:
+          VITE_SUPABASE_URL: https://dadjxxjqqprzlroltpra.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_vgs_uPYIvyii4I2s87Vcfw_RvRwF3tg
+        run: npm run build

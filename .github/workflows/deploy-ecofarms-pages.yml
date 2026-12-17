@@ -34,6 +34,9 @@ jobs:
           cache: npm
           cache-dependency-path: farmers-connect/package.json
 
+      - name: Validate public website JavaScript
+        run: node --check app.js
+
       - name: Build Farmers Connect
         working-directory: farmers-connect
         env:
