@@ -1,4 +1,4 @@
-name: Deploy Ecofarms website and Farmers Connect to GitHub Pages
+name: Deploy Ecofarms public website to GitHub Pages
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ecofarms-pages
+  group: ecofarms-public-website-pages
   cancel-in-progress: true
 
 jobs:
@@ -27,26 +27,10 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: farmers-connect/package.json
-
-      - name: Validate public website JavaScript
+      - name: Validate website JavaScript
         run: node --check app.js
 
-      - name: Build Farmers Connect
-        working-directory: farmers-connect
-        env:
-          VITE_SUPABASE_URL: https://dadjxxjqqprzlroltpra.supabase.co
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_vgs_uPYIvyii4I2s87Vcfw_RvRwF3tg
-        run: |
-          npm install --no-audit --no-fund
-          npm run build -- --base=/Eco-farms-Limited/farmers-connect/ --outDir ../_site/farmers-connect
-
-      - name: Assemble public site
+      - name: Assemble Ecofarms public website only
         run: |
           mkdir -p _site
           cp index.html app.js styles.css legal.css management.html privacy.html terms.html robots.txt site.webmanifest sitemap.xml _site/
@@ -57,6 +41,6 @@ jobs:
         with:
           path: _site
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy public website
         id: deployment
         uses: actions/deploy-pages@v4
